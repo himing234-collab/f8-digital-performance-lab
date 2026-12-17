@@ -18,18 +18,12 @@ import { createWheelStudy, WHEEL_PANEL } from './wheel.js';
 import { createCinematicDirector } from './cinema/director.js';
 import { createCameraStudio } from './cinema/workbench.js';
 import { SHOT_LIBRARY, partShotId, applyOverrides, loadOverrides, serializeShots } from './cinema/shots.js';
-import { createHorseIntro } from './intro/horse-intro.js';
 
 // 先把 BVH 扩展挂到 three 原型上，之后所有 raycast / 曲面切线都走加速结构
 installBVH();
 
 const QUERY = new URLSearchParams(location.search);
-// 入场动画是独立入口：只有 ?intro=horse 才播，默认流程与 ?nointro 完全不受影响
-const HORSE_INTRO = QUERY.get('intro') === 'horse';
 const NO_INTRO = QUERY.has('nointro');
-let horseIntro = null;
-let horseIntroActive = false;   // 入场播放期间压住电影开场镜头
-let openingPending = false;     // 入场播完时场景已就绪但当时被压住，这里记账
 
 const $ = (selector) => document.querySelector(selector);
 let studio;
@@ -890,8 +884,6 @@ function reset() {
 
 const actions = {
   setView: goToView,
-  // 顶栏「开场动画」：重播烈马入场，结束后交还当前场景（不抢相机）
-  replayIntro() { return startHorseIntro({ revealOpening: false }); },
   // 四空间
   enterSpace(id) { return enterSpace(id); },
   currentSpace: () => currentSpace,
@@ -1159,35 +1151,9 @@ studio.renderer.domElement.addEventListener('pointerup', (event) => {
 });
 
 // 电影开场镜头的唯一入口：场景就绪且没有聚焦/研究台占着相机才播。
-// 烈马入场播完、场景已就绪时会重新调一次，所以开场不会被入场吞掉。
 function playOpeningIfFree() {
-  if (!ready || focusedPart || isolated) { openingPending = true; return false; }
-  openingPending = false;
+  if (!ready || focusedPart || isolated) return false;
   cinema?.playShot('opening', { opening: true });
-  return true;
-}
-
-// 入场动画的唯一创建口：首次自动播放和「开场动画」按钮重播都走这里。
-// revealOpening=true（首次）时结束后接电影开场镜头；重播只把画面交还当前场景，
-// 不再抢相机——用户可能正停在某个视角或研究台上。
-function startHorseIntro({ revealOpening = true } = {}) {
-  if (horseIntroActive || !ready) return false;
-  horseIntroActive = true;
-  let revealed = false;
-  horseIntro = createHorseIntro({
-    // 第 04 幕：黑幕开始淡出时就让开场镜头起，车粒子与实车同框交接
-    onReveal: () => {
-      revealed = true;
-      horseIntroActive = false;
-      if (revealOpening && !NO_INTRO) playOpeningIfFree();
-    },
-    // 跳过/异常提前结束时，仍然保证主场景的开场镜头照常起
-    onDone: () => {
-      horseIntroActive = false;
-      if (revealOpening && !NO_INTRO && !revealed) playOpeningIfFree();
-    },
-  });
-  horseIntro.start();
   return true;
 }
 
@@ -1293,15 +1259,8 @@ async function initialize() {
     ready = true;
     // 电影开场：等加载页淡到一半再起，第一帧就已经是低机位轮廓，
     // 不会先给一秒标准 3/4 再"跳"进镜头。（?nointro 可关，回归工具用）
-    // 烈马入场在这里起，而不是启动时就起：GLB 解析会把主线程堵住几十秒，
-    // 提前起会让入场画面冻在半路。场景就绪后再播，加载交给加载页，各管一段。
-    if (HORSE_INTRO) {
-      startHorseIntro();
-    } else if (!NO_INTRO) {
-      window.setTimeout(() => {
-        if (horseIntroActive) { openingPending = true; return; }
-        playOpeningIfFree();
-      }, 820);
+    if (!NO_INTRO) {
+      window.setTimeout(() => playOpeningIfFree(), 820);
     }
     document.documentElement.dataset.ready = 'true';
     // 音频图挪到空闲时预建：new AudioContext 的硬件初始化要一百多毫秒，
@@ -1433,9 +1392,6 @@ window.__THREE__ = THREE;
 window.__TUNING__ = TUNING;
 window.__F8_LAB__ = {
   director: () => director,
-  // 烈马入场（仅 ?intro=horse 时存在）
-  introHorse: () => horseIntro,
-  replayIntroHorse: () => startHorseIntro({ revealOpening: false }),
   // V2.0 电影相机：镜头库 / rig / 导演 / 调试台 / 验收轨迹
   // 四空间
   space: () => currentSpace,

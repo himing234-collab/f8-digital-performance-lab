@@ -379,10 +379,54 @@ export function createUI(actions) {
   });
   $('#hud-restore')?.addEventListener('click', () => setHudHidden(false));
 
-  // 开场动画重播：错过开场的人不用刷新页面（ESC / 点击画面仍可跳过）
-  $('#intro-button')?.addEventListener('click', () => {
-    const started = actions.replayIntro?.();
-    toast(started ? '开场动画 · 烈马重生（ESC 跳过）' : '场景尚未就绪，请稍候');
+  // 面板收放：左右侧栏各自收起成边缘标签，控制台收起成只留顶部状态条
+  function setPanelCollapsed(name, collapsed) {
+    const isLeft = name === 'components';
+    const panel = $(`#${name}-panel`);
+    const button = $(`[data-collapse="${name}"]`);
+    const restore = $(`#${name}-restore`);
+    document.body.classList.toggle(isLeft ? 'left-collapsed' : 'right-collapsed', collapsed);
+    if (panel) panel.classList.toggle('collapsed', collapsed);
+    if (button) {
+      const label = `${collapsed ? '展开' : '收起'}${isLeft ? '部件目录' : '车辆参数'}`;
+      button.setAttribute('aria-expanded', String(!collapsed));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    }
+    if (restore) restore.setAttribute('aria-hidden', String(!collapsed));
+    if (collapsed && panel) panel.classList.remove('open');
+  }
+
+  function setDockCollapsed(collapsed) {
+    document.body.classList.toggle('dock-collapsed', collapsed);
+    const button = $('#dock-collapse');
+    if (!button) return;
+    button.setAttribute('aria-expanded', String(!collapsed));
+    button.setAttribute('aria-label', collapsed ? '展开控制台' : '收起控制台');
+    button.title = collapsed ? '展开控制台' : '收起控制台，只保留状态条';
+  }
+
+  $$('[data-collapse]').forEach((button) => button.addEventListener('click', () => {
+    const name = button.dataset.collapse;
+    // 窄屏下侧栏是抽屉形态：收起按钮等价于关闭抽屉
+    if (innerWidth <= 800) { closeDrawers(); return; }
+    const cls = name === 'components' ? 'left-collapsed' : 'right-collapsed';
+    const next = !document.body.classList.contains(cls);
+    setPanelCollapsed(name, next);
+    toast(next
+      ? (name === 'components' ? '部件目录已收起 · 点左侧边缘标签展开' : '车辆参数已收起 · 点右侧边缘标签展开')
+      : (name === 'components' ? '部件目录已展开' : '车辆参数已展开'));
+  }));
+  ['components', 'specs'].forEach((name) => {
+    $(`#${name}-restore`)?.addEventListener('click', () => {
+      setPanelCollapsed(name, false);
+      toast(name === 'components' ? '部件目录已展开' : '车辆参数已展开');
+    });
+  });
+  $('#dock-collapse')?.addEventListener('click', () => {
+    const next = !document.body.classList.contains('dock-collapsed');
+    setDockCollapsed(next);
+    toast(next ? '控制台已收起 · 点状态条右侧箭头展开' : '控制台已展开');
   });
 
   $('#quality-button').addEventListener('click', () => {
@@ -577,6 +621,10 @@ export function createUI(actions) {
       selectPart(null);
       setView('front', 'FRONT / 3⁄4');
       closeDrawers();
+      setPanelCollapsed('components', false);
+      setPanelCollapsed('specs', false);
+      setDockCollapsed(false);
+      setHudHidden(false);
     },
   };
 }

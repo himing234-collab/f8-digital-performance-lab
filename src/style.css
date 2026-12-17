@@ -381,13 +381,19 @@
 .console-v6 .boost-button span{font-size:5px;letter-spacing:.18em;opacity:.75;line-height:1}
 .console-v6 .boost-button b{font-size:8px;letter-spacing:.08em;font-weight:700;line-height:1}
 .console-v6 .boost-button i{position:absolute;inset:-6px;border-radius:50%;border:1px dashed rgba(255,120,70,.4);animation:boostSpin 10s linear infinite;pointer-events:none}
-.console-v6 .dock-pills{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;flex-wrap:nowrap}
-.console-v6 .dock-pills button{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:1 1 0;min-width:0;padding:4px 3px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.02);color:#898d8e;font-size:7px;letter-spacing:.02em;white-space:nowrap;cursor:pointer;font:inherit;transition:color .25s,border-color .25s,background .25s}
+.console-v6 .dock-pills{display:flex;align-items:center;justify-content:center;gap:3px 4px;width:100%;flex-wrap:wrap}
+.console-v6 .dock-pills button{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 1 auto;min-width:max-content;padding:4px 6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.02);color:#898d8e;font:inherit;font-size:7px;letter-spacing:.02em;line-height:1.2;white-space:nowrap;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
 .console-v6 .dock-pills button i{font-style:normal;font-size:7px;color:#d23a42}
 .console-v6 .dock-pills button:hover{color:#e6e8e6;border-color:rgba(213,39,50,.5);background:rgba(213,39,50,.1)}
 .console-v6 .dock-pills button[aria-pressed=true]{color:#ff9aa0;border-color:rgba(213,39,50,.7);background:rgba(213,39,50,.16)}
 .console-v6 .dock-pills .focus-chip{display:inline-flex}
 .console-v6 .dock-pills .focus-chip[disabled]{opacity:.35;cursor:default}
+
+/* 控制台收起按钮：位于状态条最右，收起后只留状态条本身，箭头翻转用于展开 */
+.console-v6 .dock-collapse{flex:0 0 auto;width:19px;height:17px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);color:#83878a;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
+.console-v6 .dock-collapse:hover{color:#f0f0ee;border-color:rgba(213,39,50,.55);background:rgba(213,39,50,.1)}
+.console-v6 .dock-collapse i{display:block;width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-1px) rotate(45deg);transition:transform .3s ease}
+body.console-v6.dock-collapsed .dock-collapse i{transform:translateY(2px) rotate(-135deg)}
 .console-v6 .action-grid #lights-button[data-beam=low],.console-v6 .action-grid #lights-button[data-beam=high]{background:transparent;box-shadow:none;color:#ff8a80}
 .console-v6 #lights-button[data-beam=high]:after,.console-v6 #lights-button[data-beam=low]:after{display:none}
 
@@ -396,8 +402,8 @@
 .console-v6 .hero-title:before{content:'';position:absolute;inset:-20px -70px -16px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),transparent 72%)}
 .console-v6 .model-caption{display:none}
 
-@media(max-width:1250px){
-  .console-v6 .dock-body{grid-template-columns:150px 1px 186px 1px 140px 1px minmax(0,1fr);gap:7px}
+@media(max-width:1500px){
+  .console-v6 .dock-body{grid-template-columns:138px 1px 174px 1px 130px 1px minmax(0,1fr);gap:7px}
   .console-v6 .compass{--cr:51px;width:118px;height:118px}
   .console-v6 .mode-dial{width:118px;height:118px}
   .console-v6 .mode-core{width:76px;height:76px}
@@ -430,7 +436,7 @@
   .console-v6 .dock-pills button{padding:3px 5px;font-size:6px}
   .console-v6 .dock-foot span:last-child{display:none}
 }
-@media(max-width:1100px){
+@media(max-width:1200px){
   .console-v6 .command-dock{width:calc(100vw - 420px);bottom:12px}
   .console-v6 .dock-body{grid-template-columns:1fr 1fr;gap:6px;padding:5px 0 3px}
   .console-v6 .dock-sep{display:none}
@@ -813,35 +819,49 @@ html.director-on #mode-fx .fx-grid{display:none!important}
   .director .dc-caption p{font-size:7px;letter-spacing:.12em}
 }
 
-/* ——————————— 入场动画 · 烈马·重生（?intro=horse） ———————————
-   独立入口：默认不挂载，只有显式带参数才创建，所以不影响默认流程。
-   层级压在加载页（z-index:100）之上，入场期间它就是加载画面。 */
-#horse-intro{position:fixed;inset:0;z-index:120;background:#000;overflow:hidden;opacity:1;will-change:opacity;touch-action:none;cursor:pointer}
-#horse-intro.is-done{opacity:0;transition:opacity .42s ease}
-.hi-stage{position:absolute;inset:0;transform-origin:50% 54%;will-change:transform}
-.hi-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform-origin:50% 48%;will-change:opacity,transform;user-select:none;-webkit-user-drag:none;/* 概念图四周不是纯黑，直接叠在 #000 上会露出矩形边界，这里羽化掉 */-webkit-mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(to bottom,#000 0,#000 84%,transparent 100%);-webkit-mask-size:var(--hi-img-w,100%) var(--hi-img-h,100%);-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(to bottom,#000 0,#000 84%,transparent 100%);mask-size:var(--hi-img-w,100%) var(--hi-img-h,100%);mask-position:center;mask-repeat:no-repeat;mask-composite:intersect}
-.hi-particles{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%),linear-gradient(to bottom,#000 0,#000 93%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 4%,#000 96%,transparent 100%),linear-gradient(to bottom,#000 0,#000 93%,transparent 100%);mask-composite:intersect}
-.hi-horizon{position:absolute;left:0;right:0;bottom:14%;height:26%;opacity:0;transform-origin:50% 100%;
-  background:radial-gradient(ellipse 62% 100% at 50% 100%,rgba(213,39,50,.55),rgba(120,8,14,.28) 42%,transparent 74%);
-  filter:blur(6px);
-  -webkit-mask-image:radial-gradient(ellipse 76% 104% at 50% 100%,#000 36%,transparent 84%);-webkit-mask-repeat:no-repeat;
-  mask-image:radial-gradient(ellipse 76% 104% at 50% 100%,#000 36%,transparent 84%);mask-repeat:no-repeat}
-.hi-glow{position:absolute;left:0;right:0;bottom:0;height:58%;opacity:0;
-  background:radial-gradient(ellipse 54% 100% at 50% 108%,rgba(190,22,32,.42),rgba(90,6,10,.18) 46%,transparent 72%);
-  -webkit-mask-image:radial-gradient(ellipse 72% 105% at 50% 100%,#000 34%,transparent 82%);-webkit-mask-repeat:no-repeat;
-  mask-image:radial-gradient(ellipse 72% 105% at 50% 100%,#000 34%,transparent 82%);mask-repeat:no-repeat}
-.hi-vignette{position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 46%,transparent 34%,rgba(0,0,0,.62) 88%,#000 100%)}
-.hi-skip{position:absolute;right:26px;bottom:24px;font-size:8px;letter-spacing:.18em;color:rgba(200,200,200,.42);
-  border:1px solid rgba(255,255,255,.12);padding:7px 12px;backdrop-filter:blur(6px);transition:color .3s}
-#horse-intro:hover .hi-skip{color:rgba(230,230,230,.72)}
-@media(max-width:800px){.hi-skip{right:16px;bottom:16px;font-size:7px}}
-.hi-bloom{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
-  filter:blur(13px) saturate(1.55) brightness(.95);mix-blend-mode:screen;opacity:.5}
-
 /* 沉浸：一次收起全部 HUD（顶栏/侧栏/控制台/页脚），只留 3D 画面 */
 body.hud-hidden .hud,body.hud-hidden #toast,body.hud-hidden .part-label{opacity:0!important;pointer-events:none!important}
 #hud-restore{position:fixed;right:20px;top:16px;z-index:45;display:none;align-items:center;height:28px;padding:0 12px;border:1px solid rgba(255,255,255,.14);background:rgba(10,11,12,.72);backdrop-filter:blur(8px);color:#9a9d9e;font-size:9px;letter-spacing:.1em;transition:.25s}
 #hud-restore:hover{border-color:rgba(213,39,50,.5);color:#eee}
 body.hud-hidden #hud-restore{display:inline-flex}
+
+/* ——————————— 界面收放：左右侧栏 / 控制台 ———————————
+   侧栏：收起后滑出画面，在屏幕左/右边缘留一枚竖排标签，点它展开。
+   控制台：收起 body.dock-collapsed 时只保留 dock-head 状态条（含空间条），
+   dock-body / dock-foot 用 max-height + opacity 收拢，避免布局跳变。 */
+.side-panel{transition:transform .42s cubic-bezier(.22,.8,.24,1),opacity .3s ease}
+.panel-controls{display:inline-flex;align-items:center;gap:5px}
+.panel-collapse{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);color:#808486;line-height:1;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
+.panel-collapse i{font-style:normal;font-size:11px;line-height:1;transform:translateY(-1px)}
+.panel-collapse:hover{color:#f0f0ee;border-color:rgba(213,39,50,.55);background:rgba(213,39,50,.1)}
+@media(max-width:800px){.panel-collapse{display:none}}
+
+.panel-restore{position:absolute;z-index:11;top:50%;transform:translateY(-50%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:28px;padding:13px 0;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(16,17,18,.92),rgba(7,8,9,.84));backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(0,0,0,.45);color:#9a9ea0;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
+.panel-restore.left{left:0;border-left:0;border-radius:0 3px 3px 0}
+.panel-restore.right{right:0;border-right:0;border-radius:3px 0 0 3px}
+.panel-restore i{font-style:normal;font-size:10px;line-height:1;color:#d23a42}
+.panel-restore b{font-weight:400;font-size:9px;letter-spacing:.3em;writing-mode:vertical-rl;text-orientation:upright}
+.panel-restore small{font-family:'Barlow Condensed',sans-serif;font-size:6px;letter-spacing:.3em;color:#5c6061;writing-mode:vertical-rl}
+.panel-restore:hover{color:#f1f1ee;border-color:rgba(213,39,50,.55);background:linear-gradient(180deg,rgba(38,16,18,.94),rgba(14,7,8,.88))}
+.panel-restore:hover i{color:#ff6b72}
+body.hud-hidden .panel-restore,
+html.cine-hud .panel-restore,
+html.director-on .panel-restore,
+html[data-isolate="true"] .panel-restore{display:none!important}
+
+@media(min-width:801px){
+  body.left-collapsed #components-panel{transform:translateX(calc(-100% - 32px));opacity:0;pointer-events:none}
+  body.right-collapsed #specs-panel{transform:translateX(calc(100% + 32px));opacity:0;pointer-events:none}
+  body.left-collapsed #components-restore,
+  body.right-collapsed #specs-restore{display:flex}
+}
+
+/* 控制台收起：外层 grid 0fr/1fr 过渡能按真实内容高度平滑收拢，
+   不依赖 max-height 猜测；内层 dock-body 负责 overflow 裁切 */
+.console-v6 .dock-body-wrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .42s cubic-bezier(.22,.8,.24,1),opacity .26s ease}
+.console-v6 .dock-body{min-height:0;overflow:hidden;transition:padding .35s ease}
+body.console-v6.dock-collapsed .dock-body-wrap{grid-template-rows:0fr;opacity:0;pointer-events:none}
+body.console-v6.dock-collapsed .dock-body{padding-top:0;padding-bottom:0}
+.console-v6 .dock-foot{transition:height .32s ease,padding .32s ease,opacity .22s ease,border-color .3s ease}
+body.console-v6.dock-collapsed .dock-foot{height:0;padding-top:0;opacity:0;border-top-width:0;pointer-events:none}
 @media(max-width:800px){#hud-restore{top:12px;right:12px;height:26px;font-size:8px}}
